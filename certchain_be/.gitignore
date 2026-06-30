@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+.DS_Store
+coverage
+*.tsbuildinfo
+src/generated/prisma/
+prisma/dev.db
+prisma/dev.db-journal
+.keys
+*.keypair.json
+uploads/

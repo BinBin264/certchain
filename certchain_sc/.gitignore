@@ -1,0 +1,12 @@
+node_modules/
+target/
+.anchor/
+.DS_Store
+package-lock.json
+.env
+.env.*
+!.env.example
+*.log
+*.keypair.json
+keypair*.json
+test-ledger/

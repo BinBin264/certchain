@@ -1,0 +1,286 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ISSUER_STAFF
+  ISSUER_MANAGER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+  PENDING_INVITE
+}
+
+enum CertificateStatus {
+  DRAFT
+  PENDING_OCR_REVIEW
+  PENDING_APPROVAL
+  APPROVED
+  ISSUING
+  ISSUED
+  REJECTED
+  REVOKED
+}
+
+enum OcrStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum TxStatus {
+  NOT_SUBMITTED
+  PENDING
+  CONFIRMED
+  FAILED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  EXPIRED
+  CANCELLED
+}
+
+enum VerifyTokenStatus {
+  ACTIVE
+  CONSUMED
+  REVOKED
+}
+
+enum AuditAction {
+  CREATE_CERTIFICATE
+  UPLOAD_FILE
+  RUN_OCR
+  UPDATE_OCR_DATA
+  SUBMIT_FOR_APPROVAL
+  APPROVE_CERTIFICATE
+  REJECT_CERTIFICATE
+  FINALIZE_BLOCKCHAIN
+  REVOKE_CERTIFICATE
+  CREATE_USER
+  UPDATE_USER
+  UPDATE_USER_ROLE
+  UPDATE_USER_STATUS
+}
+
+model Organization {
+  id           String        @id @default(uuid())
+  name         String
+  code         String        @unique
+  email        String?
+  phone        String?
+  address      String?
+  logoUrl      String?
+  certificateSlotLimit Int   @default(5)
+  users        User[]
+  certificates Certificate[]
+  slotPurchases CertificateSlotPurchase[]
+  sepayTransactions SePayWebhookTransaction[]
+  auditLogs    AuditLog[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model User {
+  id              String        @id @default(uuid())
+  organizationId  String
+  fullName        String
+  email           String        @unique
+  passwordHash        String
+  refreshTokenHash    String?
+  role                UserRole
+  status              UserStatus    @default(ACTIVE)
+  lastLoginAt         DateTime?
+  organization    Organization  @relation(fields: [organizationId], references: [id])
+
+  createdCertificates Certificate[] @relation("CreatedCertificates")
+  approvedCertificates Certificate[] @relation("ApprovedCertificates")
+  rejectedCertificates Certificate[] @relation("RejectedCertificates")
+  revokedCertificates  Certificate[] @relation("RevokedCertificates")
+
+  uploadedFiles   CertificateFile[]
+  reviewedOcrs    CertificateOcrResult[]
+  slotPurchases   CertificateSlotPurchase[]
+  auditLogs       AuditLog[]
+  updatedPromptTemplates CertificatePromptTemplate[] @relation("UpdatedPromptTemplates")
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model Certificate {
+  id                String                     @id @default(uuid())
+  organizationId    String
+  certificateId     String                     @unique
+  candidateFullName String
+  candidateCode     String?
+  certificateName   String
+  certificateCode   String?
+  issuerName        String
+  issueDate         DateTime
+  expiryDate        DateTime?
+  score             String?
+  notes             String?
+  status            CertificateStatus          @default(DRAFT)
+
+  createdById       String
+  approvedById      String?
+  approvedAt        DateTime?
+  rejectedById      String?
+  rejectedAt        DateTime?
+  rejectionReason   String?
+  revokedById       String?
+  revokedAt         DateTime?
+  revocationReason  String?
+
+  organization      Organization               @relation(fields: [organizationId], references: [id])
+  createdBy         User                       @relation("CreatedCertificates", fields: [createdById], references: [id])
+  approvedBy        User?                      @relation("ApprovedCertificates", fields: [approvedById], references: [id])
+  rejectedBy        User?                      @relation("RejectedCertificates", fields: [rejectedById], references: [id])
+  revokedBy         User?                      @relation("RevokedCertificates", fields: [revokedById], references: [id])
+
+  files             CertificateFile[]
+  ocrResult         CertificateOcrResult?
+  blockchainRecord  CertificateBlockchainRecord?
+  auditLogs         AuditLog[]
+
+  createdAt         DateTime                   @default(now())
+  updatedAt         DateTime                   @updatedAt
+}
+
+model CertificateFile {
+  id            String       @id @default(uuid())
+  certificateId String
+  fileName      String
+  fileUrl       String
+  fileType      String
+  fileSize      Int
+  uploadedById  String
+  uploadedAt    DateTime     @default(now())
+
+  certificate   Certificate  @relation(fields: [certificateId], references: [id], onDelete: Cascade)
+  uploadedBy    User         @relation(fields: [uploadedById], references: [id])
+}
+
+model CertificateOcrResult {
+  id               String       @id @default(uuid())
+  certificateId    String       @unique
+  rawText          String?
+  extractedJson    Json?
+  confidenceScore  Float?
+  reviewedDataJson Json?
+  reviewedById     String?
+  reviewedAt       DateTime?
+  ocrStatus        OcrStatus    @default(PENDING)
+
+  certificate      Certificate  @relation(fields: [certificateId], references: [id], onDelete: Cascade)
+  reviewedBy       User?        @relation(fields: [reviewedById], references: [id])
+
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+}
+
+model CertificateBlockchainRecord {
+  id                  String       @id @default(uuid())
+  certificateId       String       @unique
+  canonicalData       String
+  hashSha256          String
+  network             String
+  issuerWalletAddress String?
+  issuerSignature     String?
+  signaturePayload    Json?
+  signatureAlgorithm  String?
+  publicVerifyTokenHash String?       @unique
+  publicVerifyTokenStatus VerifyTokenStatus @default(ACTIVE)
+  publicVerifyTokenIssuedAt DateTime?
+  publicVerifyTokenConsumedAt DateTime?
+  txSignature         String?
+  txStatus            TxStatus     @default(NOT_SUBMITTED)
+  submittedAt         DateTime?
+  confirmedAt         DateTime?
+  errorMessage        String?
+
+  certificate         Certificate  @relation(fields: [certificateId], references: [id], onDelete: Cascade)
+
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+}
+
+model CertificateSlotPurchase {
+  id             String        @id @default(uuid())
+  organizationId String
+  createdById    String
+  slots          Int
+  amountVnd      Int
+  paymentCode    String        @unique
+  status         PaymentStatus @default(PENDING)
+  qrImageUrl     String?
+  paidAt         DateTime?
+  expiresAt      DateTime?
+  sepayTransactionId String?
+  webhookPayload Json?
+
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy      User          @relation(fields: [createdById], references: [id])
+
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model SePayWebhookTransaction {
+  id                 String       @id @default(uuid())
+  organizationId     String?
+  slotPurchaseId     String?
+  sepayTransactionId String       @unique
+  gateway            String?
+  accountNumber      String?
+  transferType       String
+  transferAmount     Int
+  content            String?
+  referenceCode      String?
+  transactionDate    DateTime?
+  rawPayload         Json
+
+  organization       Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  createdAt          DateTime     @default(now())
+}
+
+model CertificatePromptTemplate {
+  id              String   @id @default(uuid())
+  certificateType String   @unique
+  displayName     String
+  promptText      String
+  isActive        Boolean  @default(true)
+  updatedById     String?
+  updatedBy       User?    @relation("UpdatedPromptTemplates", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model AuditLog {
+  id             String        @id @default(uuid())
+  organizationId String
+  userId         String
+  certificateId  String?
+  action         AuditAction
+  description    String?
+  metadataJson   Json?
+
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  user           User          @relation(fields: [userId], references: [id])
+  certificate    Certificate?  @relation(fields: [certificateId], references: [id])
+
+  createdAt      DateTime      @default(now())
+}
+

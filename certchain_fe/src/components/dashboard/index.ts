@@ -1,0 +1,7 @@
+export * from "@/components/dashboard/dashboard-layout"
+export * from "@/components/dashboard/sidebar"
+export * from "@/components/dashboard/header"
+export * from "@/components/dashboard/stat-card"
+export * from "@/components/dashboard/certificate-table"
+export * from "@/components/dashboard/blockchain-activity-card"
+export * from "@/components/dashboard/verification-analytics-card"

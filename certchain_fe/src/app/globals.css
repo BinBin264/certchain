@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 208 56% 98%;
+  --foreground: 218 39% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 218 39% 11%;
+  --primary: 220 95% 48%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 210 40% 94%;
+  --secondary-foreground: 222 47% 11%;
+  --muted: 210 30% 95%;
+  --muted-foreground: 215 16% 35%;
+  --border: 214 30% 86%;
+  --ring: 220 95% 48%;
+}
+
+.dark {
+  --background: 222 34% 9%;
+  --foreground: 210 40% 98%;
+  --card: 222 32% 12%;
+  --card-foreground: 210 40% 98%;
+  --primary: 217 91% 60%;
+  --primary-foreground: 222 47% 11%;
+  --secondary: 216 28% 18%;
+  --secondary-foreground: 210 40% 98%;
+  --muted: 216 26% 16%;
+  --muted-foreground: 214 18% 72%;
+  --border: 216 23% 22%;
+  --ring: 217 91% 60%;
+}
+
+* {
+  @apply border-border;
+}
+
+html,
+body {
+  @apply min-h-full bg-background text-foreground;
+}
+
+body {
+  background-image:
+    radial-gradient(circle at top right, hsl(210 85% 88% / 0.45), transparent 40%),
+    radial-gradient(circle at 20% 80%, hsl(202 72% 76% / 0.3), transparent 35%);
+}
+
+.font-display {
+  font-family: var(--font-space-grotesk), "Space Grotesk", sans-serif;
+}
+
+.font-body {
+  font-family: var(--font-manrope), "Manrope", sans-serif;
+}

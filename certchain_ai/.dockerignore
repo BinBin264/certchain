@@ -1,0 +1,9 @@
+.venv
+.cache
+.pytest_cache
+tmp
+dataset
+notebooks
+sample_data
+__pycache__
+*.pyc

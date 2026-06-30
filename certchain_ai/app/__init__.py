@@ -1,0 +1,1 @@
+"""CertChain AI OCR module."""

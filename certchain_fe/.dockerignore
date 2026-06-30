@@ -1,0 +1,6 @@
+node_modules
+.next
+.next-dev
+npm-debug.log
+.env.local
+.env*.local

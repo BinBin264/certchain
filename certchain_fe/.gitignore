@@ -1,0 +1,11 @@
+node_modules
+.next
+.next-dev
+.turbo
+dist
+out
+.env
+.env.local
+.DS_Store
+pnpm-lock.yaml
+coverage
